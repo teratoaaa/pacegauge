@@ -1,0 +1,7 @@
+[
+  {"title": "Why is the sky blue?", "say": "Why is the sky blue? It is not because it reflects the sea.", "seconds": 4.5, "color": "#2b5fa8", "motion": "drift"},
+  {"title": "Sunlight is a mix", "say": "Sunlight looks white, but it is a mix of every colour.", "seconds": 4.2, "color": "#e8b23a", "motion": "drift"},
+  {"title": "Air scatters blue", "say": "Air scatters short blue waves far more than long red ones.", "seconds": 13, "color": "#3d8fd1", "motion": "none"},
+  {"title": "Blue from everywhere", "say": "So blue light reaches your eyes from every direction.", "seconds": 4, "color": "#1f3f73", "motion": "drift"},
+  {"title": "Sunsets are red", "say": "At sunset the path is longer, the blue is gone, and red is left.", "seconds": 5, "color": "#c2452d", "motion": "drift"}
+]

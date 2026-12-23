@@ -1,0 +1,6 @@
+{
+  "name": "Korean explainer channels",
+  "source": "Popular videos from established Korean explainer channels: 5 landscape (2026-11-22) and 12 vertical (2026-12-02), sampled the same way as pacegauge. Values are the lowest and highest seen.",
+  "landscape": {"big_changes_per_min": [12.5, 31.0], "frozen_pct": [0.3, 24.0]},
+  "vertical": {"big_changes_per_min": [13.5, 55.3], "first_big_change_s": [0.1, 6.6], "longest_hold_s": [2.9, 12.7], "frozen_pct": [0.0, 2.9]}
+}

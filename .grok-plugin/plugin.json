@@ -1,0 +1,8 @@
+{
+  "name": "pacegauge",
+  "version": "0.1.0",
+  "description": "Measures the pacing of a finished video (frozen shots, long holds, slow openings, dead air), compares it with real channels, and guides the agent to fix the source and re-check. Runs locally.",
+  "author": {"name": "teratoaaa", "url": "https://github.com/teratoaaa"},
+  "license": "MIT",
+  "keywords": ["video pacing", "video qa", "pacegauge"]
+}
