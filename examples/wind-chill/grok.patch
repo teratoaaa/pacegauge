@@ -1,0 +1,70 @@
+--- before/p5.html
++++ after/p5.html
+@@ -257,6 +257,67 @@
+     tl.to("#p5-cut1 .pic", {scale: 1.08, duration: 2.93, ease: "none"}, 28.096);
+     tl.fromTo("#p5-cut1 .big", {scale: 0.6, opacity: 0}, {scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2.2)"}, 27.866);
+     tl.to("#p5-cut1 > .in", {clipPath: "inset(0% 0% 0% 100%)", duration: 0.3, ease: "power2.inOut"}, 30.726);
++
++    (function () {
++      var css = document.createElement("style");
++      css.textContent = ".windbox{overflow:hidden;pointer-events:none}.windbox .in{position:relative}.windbox .sheet{position:absolute;left:0;top:0}.gust path,.heat path{fill:none;stroke-linecap:round;stroke-linejoin:round}.gust .edge,.heat .edge{stroke:#1b1b1b;stroke-width:16}.gust .paper,.heat .paper{stroke:#fffdf7;stroke-width:10}.gust .ink{stroke:#4a6fa5;stroke-width:5}.heat .ink{stroke:#c2462e;stroke-width:5}.steamfade{-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 100%)}";
++      document.getElementById("root").appendChild(css);
++      function dashes(y, x0, step, n, curve) {
++        var d = "", i;
++        for (i = 0; i < n; i++) d += "M" + (x0 + i * step) + " " + y + curve;
++        return d;
++      }
++      function column(x, y0, step, n, curve) {
++        var d = "", i;
++        for (i = 0; i < n; i++) d += "M" + x + " " + (y0 + i * step) + curve;
++        return d;
++      }
++      function paint(build, specs, w, h) {
++        var body = "", s, d;
++        for (s = 0; s < specs.length; s++) {
++          d = build(specs[s][0], specs[s][1], specs[s][2], specs[s][3], specs[s][4]);
++          body += '<path class="edge" d="' + d + '"/><path class="paper" d="' + d + '"/><path class="ink" d="' + d + '"/>';
++        }
++        return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + "</svg>";
++      }
++      function box(id, start, dur, style, klass, svg, extra) {
++        var el = document.createElement("div");
++        el.id = id;
++        el.className = "el clip windbox" + (extra ? " " + extra : "");
++        el.setAttribute("data-start", String(start));
++        el.setAttribute("data-duration", String(dur));
++        el.setAttribute("style", style);
++        el.innerHTML = '<div class="in"><div class="sheet ' + klass + '">' + svg + "</div></div>";
++        document.getElementById("p5-shake").appendChild(el);
++        tl.fromTo("#" + id + " .in", {opacity: 0}, {opacity: 1, duration: 0.18, ease: "power1.out"}, start);
++        tl.to("#" + id + " .in", {opacity: 0, duration: 0.22, ease: "power1.in"}, start + dur - 0.22);
++        return el;
++      }
++      // Camera zoom ends at 5.886. Streaks before that ride up into the title.
++      box("p5-gust", 5.84, 2.56, "left:0px; top:330px; width:1920px; height:132px; z-index:30", "gust",
++        paint(dashes, [
++          [44, 16, 260, 14, "c42 -16 90 8 144 -2"],
++          [78, 130, 260, 14, "c36 -12 86 6 138 2"],
++          [108, 70, 260, 14, "c48 -14 94 8 146 -4"]
++        ], 3760, 132));
++      tl.fromTo("#p5-gust .sheet", {x: 0}, {x: -1440, duration: 2.34, ease: "none"}, 5.84);
++      // Full-bleed so the stream is not sliced in the air. It passes behind the head.
++      box("p5-fanwind", 23.12, 2.74, "left:0px; top:408px; width:1920px; height:152px; z-index:6", "gust",
++        paint(dashes, [
++          [40, 20, 250, 14, "c40 -14 88 8 136 -2"],
++          [78, 140, 250, 14, "c34 -12 80 6 130 2"],
++          [114, 60, 250, 14, "c44 -16 92 8 142 -4"]
++        ], 3760, 152));
++      tl.fromTo("#p5-fanwind .sheet", {x: -1280}, {x: 0, duration: 2.52, ease: "none"}, 23.12);
++      // Behind the head (z 8), so the curls rise off the crown instead of sitting on the face.
++      box("p5-steam", 23.12, 2.74, "left:872px; top:400px; width:116px; height:220px; z-index:7", "heat",
++        paint(column, [
++          [40, 16, 72, 16, "c14 14 -16 30 0 52"],
++          [76, 52, 72, 16, "c-14 16 12 32 0 54"]
++        ], 116, 1280), "steamfade");
++      tl.fromTo("#p5-steam .sheet", {y: 0}, {y: -520, duration: 2.52, ease: "none"}, 23.12);
++    })();
++
+     window.__timelines["p5"] = tl;
+   </script>
+ </template>

@@ -34,7 +34,29 @@ python3 skills/pacegauge/scripts/pacegauge.py fixed.mp4 --compare before.json
 As a skill, it tells the agent to look at each finding, decide whether it is a real fault, fix the source,
 render again and compare. See [SKILL.md](skills/pacegauge/SKILL.md) for the rules, limits and known blind spots.
 
-## Example: Grok Build fixing a dragging scene
+## Example: Grok Build fixing a real video
+
+![Top: before, where the picture stands still. Bottom: after, with moving wind and rising heat.](examples/wind-chill/before-after.jpg)
+
+A copy of one 39-second part of a narrated Korean explainer about wind chill. pacegauge found two frozen
+stretches: one while the narrator says "wind at 30 km/h", one while a heated head model stands in a wind tunnel.
+Grok Build (grok-4.7) added wind and heat that fit those lines, as code in the existing animation
+([grok.patch](examples/wind-chill/grok.patch)). Nothing that was already there changed.
+
+| | Before | After |
+|---|---|---|
+| Findings | 2 | 0 |
+| Frozen | 12% | 0% |
+| Moving | 51% | 64% |
+| Length | 38.7 s | 38.7 s |
+
+The numbers were already clean after Grok's first draft, but the picture was not: wind crossed the title while the
+camera moved, the tunnel wind stopped in mid-air and the heat vanished within a second. It fixed these after being
+told to look at frames early, in the middle and late in each stretch, and at the edges of what it had added. The
+work took several runs, because a usage limit and a blocked file write interrupted it. One flaw is left: the
+tunnel wind starts at the edge of the picture, not at the fan.
+
+## Example: a small video you can render yourself
 
 ![One frame every two seconds. Top: before. Bottom: after.](examples/sky/before-after.jpg)
 
@@ -81,4 +103,5 @@ mid-word cuts, loudness and caption sync. pacegauge is about pacing, and about c
 
 ## License
 
-MIT
+MIT, except the pictures in `examples/wind-chill/before-after.jpg`. They come from the author's own video and are
+shown here only as an example; all rights reserved.

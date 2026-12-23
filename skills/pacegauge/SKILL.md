@@ -52,5 +52,5 @@ Change a limit with `--max-frozen`, `--max-hold`, `--max-opening` or `--max-sile
 - In landscape video the bottom 25% is ignored so captions don't count as motion. Real motion there is missed too.
 - About 1 in 20 scene changes is still missed, and small motion such as a line being drawn does not count as a large change. Look at the video before calling a `hold` a fault.
 - Continuous background music hides pauses in speech, so `silence` finds only full drop-outs.
-- It cannot see layout. After adding motion, look at a frame to check that nothing covers the text.
+- It cannot see layout, so clean numbers can hide a broken picture. After adding motion, look at frames early, in the middle and late in each stretch you changed, and one while the camera moves. Check that nothing covers text or characters, that nothing is cut off in mid-air, and that the motion lasts the whole stretch.
 - It measures change, not quality. A clean result does not mean the video is good.
