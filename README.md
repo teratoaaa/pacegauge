@@ -12,8 +12,13 @@ short.mp4  (vertical, 2:47.4)
    ...
   compared with: Korean explainer channels (measured step by step, as they were)
   big_changes_per_min   14.0    [13.5 - 55.3]  within
+  first_big_change_s    2.2     [0.1 - 6.6]  within
+  longest_hold_s        15.3    [2.9 - 12.7]  above
   frozen_pct            3.9     [0.0 - 2.9]  above
 ```
+
+The 15.3 s hold is an example of what the older measure gets wrong: the background changes twice in that stretch.
+The findings use the newer measure, where the longest hold in this video is 6.6 s.
 
 Runs on your machine. No API key, no upload.
 
