@@ -34,6 +34,12 @@ def clip(path, parts, size="320x180", audio=None):
     return path
 
 
+def filtered(path, graph):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-filter_complex", graph + "[v]", "-map", "[v]",
+                    "-pix_fmt", "yuv420p", "-preset", "ultrafast", path], check=True)
+    return path
+
+
 class PacegaugeTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -87,6 +93,21 @@ class PacegaugeTest(unittest.TestCase):
         self.assertAlmostEqual(self.only(r, "opening")[0]["seconds"], 7, delta=0.4)
         self.assertAlmostEqual(self.only(r, "hold")[0]["seconds"], 9, delta=0.4)
 
+    def test_slow_wipe_between_pale_scenes_is_a_large_change(self):
+        # Two seconds long, so no single step changes 10% of the picture.
+        r = pacegauge.check(filtered(self.path("a.mp4"),
+            "color=c=0xf6ebd9:s=320x180:r=20:d=8[a];color=c=0xc8bca8:s=320x180:r=20:d=8[b];"
+            "[a][b]xfade=transition=wipeleft:duration=2:offset=6"))
+        self.assertAlmostEqual(r["metrics"]["first_big_change_s"], 6, delta=0.6)
+        self.assertIsNone(r["reference_metrics"]["first_big_change_s"])
+
+    def test_small_shake_is_not_a_large_change(self):
+        r = pacegauge.check(filtered(self.path("a.mp4"),
+            "color=c=white:s=324x180:r=20:d=6,geq=lum='if(lt(mod(X,16),4),0,255)':cb=128:cr=128,"
+            "crop=320:180:x='2*mod(floor(t*2),2)':y=0"))
+        self.assertIsNone(r["metrics"]["first_big_change_s"])
+        self.assertIsNotNone(r["reference_metrics"]["first_big_change_s"])
+
     def test_vertical_is_detected(self):
         r = pacegauge.check(clip(self.path("a.mp4"), [("move", 3)], size="180x320"))
         self.assertEqual(r["layout"], "vertical")
@@ -107,7 +128,7 @@ class PacegaugeTest(unittest.TestCase):
 
     def test_reference_places_each_metric(self):
         ref = {"name": "r", "landscape": {"a": [1, 2], "b": [1, 2], "c": [1, 2], "gone": [1, 2]}}
-        report = {"layout": "landscape", "metrics": {"a": 0.5, "b": 2, "c": 3, "gone": None}}
+        report = {"layout": "landscape", "reference_metrics": {"a": 0.5, "b": 2, "c": 3, "gone": None}}
         rows = pacegauge.against(report, ref)["metrics"]
         self.assertEqual([r["position"] for r in rows], ["below", "within", "above"])
 

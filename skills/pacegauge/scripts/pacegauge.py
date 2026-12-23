@@ -28,7 +28,13 @@ except ImportError:
 STEP = 0.15          # seconds between sampled frames
 PIXEL_DELTA = 30     # a pixel "changed" if its grey value moved more than this (0-255)
 STILL = 0.002        # under 0.2% of pixels changed: the picture is standing still
-BIG = 0.10           # 10% or more changed at once: a cut or a large entrance
+# Large changes (cuts, wipes, big entrances) are looked for over a longer window, because a
+# wipe or fade is too small in any single step. Tuned on 7 videos with known scene changes
+# and checked on 9 others; see "How it was checked" in the README.
+WINDOW = 3           # compare with the picture 3 samples (0.45 s) earlier
+WINDOW_DELTA = 20
+BIG = 0.08           # share of the picture
+STEP_BIG = 0.10      # the simpler step-to-step measure the bundled reference was made with
 CAPTION_BAND = 0.25  # bottom part of landscape video, ignored so captions don't count as motion
 AUDIO_RATE = 16000
 AUDIO_BLOCK = 1600   # 0.1 s
@@ -48,7 +54,7 @@ TEXT = {
         "ok": "no findings",
         "found": "{n} finding(s)",
         "compare": "before -> after",
-        "reference": "compared with: {name}",
+        "reference": "compared with: {name} (measured step by step, as they were)",
         "below": "below", "within": "within", "above": "above",
     },
     "ko": {
@@ -59,7 +65,7 @@ TEXT = {
         "ok": "발견된 문제 없음",
         "found": "문제 {n}건",
         "compare": "이전 -> 이후",
-        "reference": "비교 기준: {name}",
+        "reference": "비교 기준: {name} (그 영상들을 잰 방식으로 잼)",
         "below": "범위보다 낮음", "within": "범위 안", "above": "범위보다 높음",
     },
 }
@@ -98,8 +104,18 @@ def probe(path):
     return {"vertical": h > w, "has_audio": has_audio}
 
 
+def neighbourhood(frame):
+    """Darkest and brightest value within one pixel of each pixel."""
+    h, w = frame.shape
+    pad = np.pad(frame, 1, mode="edge")
+    near = [pad[y:y + h, x:x + w] for y in range(3) for x in range(3)]
+    return np.minimum.reduce(near), np.maximum.reduce(near)
+
+
 def picture_change(path, vertical):
-    """Share of pixels that changed between consecutive samples."""
+    """Two series, one value per sample after the first: the share of pixels that differ from
+    the previous sample, and the share that differ from WINDOW samples earlier by more than a
+    one-pixel shift could explain, so that a small shake or zoom is not a large change."""
     w, h = (90, 160) if vertical else (160, 90)
     # flags=area matters: other scalers alias, and small motion reads very differently.
     raw = run(["ffmpeg", "-v", "error", "-i", path, "-map", "0:v:0", "-vf",
@@ -108,11 +124,19 @@ def picture_change(path, vertical):
     if len(frames) < 2:
         raise CheckError("video is too short to check")
     rows = h if vertical else round(h * (1 - CAPTION_BAND))
-    change = np.empty(len(frames) - 1)
-    for i in range(len(change)):
-        diff = np.abs(frames[i + 1, :rows].astype(np.int16) - frames[i, :rows])
-        change[i] = (diff > PIXEL_DELTA).mean()
-    return change
+    step = np.empty(len(frames) - 1)
+    window = np.empty(len(frames) - 1)
+    recent = []  # (frame, darkest nearby, brightest nearby) for the last WINDOW samples
+    for i, frame in enumerate(frames):
+        now = frame[:rows].astype(np.int16)
+        low, high = neighbourhood(now)
+        if recent:
+            step[i - 1] = (np.abs(now - recent[-1][0]) > PIXEL_DELTA).mean()
+            old, old_low, old_high = recent[0]
+            moved = np.maximum.reduce([now - old_high, old_low - now, old - high, low - old])
+            window[i - 1] = (moved > WINDOW_DELTA).mean()
+        recent = (recent + [(now, low, high)])[-WINDOW:]
+    return step, window
 
 
 def loudness(path):
@@ -136,10 +160,10 @@ def check(path, limits=None, vertical=None):
     layout = "vertical" if vertical else "landscape"
     lim = dict(LIMITS[layout], **(limits or {}))
 
-    change = picture_change(path, vertical)
+    change, window = picture_change(path, vertical)
     duration = (len(change) + 1) * STEP
     still = spans(change < STILL, STEP)
-    big = spans(change >= BIG, STEP)
+    big = spans(window >= BIG, STEP)
     cuts = [s + STEP for s, _ in big]
     # A hold runs from the end of one large change to the start of the next, so a long
     # fast-moving passage is not counted as part of the hold that follows it.
@@ -171,6 +195,10 @@ def check(path, limits=None, vertical=None):
                 if l >= lim["silence"]:
                     add("silence", s, l)
 
+    step_cuts = [s + STEP for s, _ in spans(change >= STEP_BIG, STEP)]
+    step_marks = [0.0] + step_cuts + [duration]
+    frozen_pct = round(100 * sum(l for _, l in still if l >= lim["frozen"]) / duration, 1)
+
     findings.sort(key=lambda f: (f["start"], f["rule"]))
     return {
         "file": os.path.basename(path),
@@ -181,10 +209,17 @@ def check(path, limits=None, vertical=None):
             "big_changes_per_min": round(len(cuts) / duration * 60, 1),
             "first_big_change_s": round(cuts[0], 1) if cuts else None,
             "longest_hold_s": round(max(b - a for a, b in holds), 1),
-            "frozen_pct": round(100 * sum(l for _, l in still if l >= lim["frozen"]) / duration, 1),
+            "frozen_pct": frozen_pct,
             "moving_pct": round(100 * float((change >= STILL).mean()), 1),
             "silent_pct": (round(100 * sum(l for _, l in quiet if l >= lim["silence"]) / duration, 1)
                            if info["has_audio"] else None),
+        },
+        # Measured the way the reference videos were, so that the two can be compared.
+        "reference_metrics": {
+            "big_changes_per_min": round(len(step_cuts) / duration * 60, 1),
+            "first_big_change_s": round(step_cuts[0], 1) if step_cuts else None,
+            "longest_hold_s": round(max(b - a for a, b in zip(step_marks, step_marks[1:])), 1),
+            "frozen_pct": frozen_pct,
         },
         "findings": findings,
     }
@@ -205,7 +240,7 @@ def against(report, reference):
     """Where each metric sits against the lowest and highest value in the reference videos."""
     rows = []
     for key, (low, high) in reference.get(report["layout"], {}).items():
-        value = report["metrics"].get(key)
+        value = report["reference_metrics"].get(key)
         if value is not None:
             rows.append({"metric": key, "value": value, "low": low, "high": high,
                          "position": "below" if value < low else "above" if value > high else "within"})

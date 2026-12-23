@@ -7,12 +7,12 @@ Then it shows how those numbers compare with channels people actually watch.
 ```
 $ python3 skills/pacegauge/scripts/pacegauge.py short.mp4 --reference korean-explainers
 short.mp4  (vertical, 2:47.4)
-   0:17.6 - 0:32.7  hold     no cut or large change for 15.1s
+   0:12.8 - 0:14.8  frozen   picture is frozen for 2.1s
    1:14.8 - 1:16.9  frozen   picture is frozen for 2.1s
    ...
-  compared with: Korean explainer channels
+  compared with: Korean explainer channels (measured step by step, as they were)
   big_changes_per_min   14.0    [13.5 - 55.3]  within
-  longest_hold_s        15.1    [2.9 - 12.7]  above
+  frozen_pct            3.9     [0.0 - 2.9]  above
 ```
 
 Runs on your machine. No API key, no upload.
@@ -46,6 +46,20 @@ Pillow). Grok Build (grok-4.7) was asked to find out why it drags. It used this 
 
 It kept the four remaining one-second pauses at the ends of sentences on purpose. The new light waves cross the
 title text, which pacegauge cannot see: it measures change, not layout.
+
+## How it was checked
+
+Large changes were compared with the scene-change times recorded by the project that rendered the videos
+(illustrated Korean explainers, landscape and vertical). The settings were chosen on the first set only.
+
+| | Scene changes found, step by step | Found now |
+|---|---|---|
+| 7 videos used for tuning | 176 of 194 (91%) | 186 of 194 (96%) |
+| 9 other videos | 220 of 239 (92%) | 228 of 239 (95%) |
+
+The old way compared each picture only with the one before it, so it missed wipes between pale scenes. The new
+way looks 0.45 s back and ignores shifts of about one pixel, so a small shake is not counted as a change.
+All of these videos share one style. Other styles have not been checked.
 
 ## Tests
 
